@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskLedger — Clean Task Tracker</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      .shell {
+        max-width: 840px;
+        margin: 0 auto;
+        padding: 32px 20px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      input, textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font: inherit;
+        margin-bottom: 12px;
+      }
+      button {
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 1px solid #0f172a;
+        background: #0f172a;
+        color: #ffffff;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .secondary {
+        background: #ffffff;
+        color: #334155;
+        border-color: #cbd5e1;
+      }
+      .task-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 14px 0;
+        border-top: 1px solid #e2e8f0;
+      }
+      .task-row:first-child {
+        border-top: none;
+      }
+      .muted {
+        color: #64748b;
+        font-size: 13px;
+      }
+      .done {
+        text-decoration: line-through;
+        color: #64748b;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+        <div>
+          <h1 style="margin:0 0 4px 0;font-size:24px;">TaskLedger</h1>
+          <div class="muted">
+            {{ counts.total }} total · {{ counts.pending }} pending · {{ counts.completed }} completed
+          </div>
+        </div>
+        <nav style="display:flex;gap:12px;">
+          <a href="{{ url_for('index', status='all') }}">All</a>
+          <a href="{{ url_for('index', status='pending') }}">Pending</a>
+          <a href="{{ url_for('index', status='completed') }}">Completed</a>
+        </nav>
+      </header>
+
+      <section class="card">
+        <form method="post" action="{{ url_for('create_task_form') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="text" name="title" placeholder="Task title" required maxlength="160" />
+          <textarea name="description" rows="2" placeholder="Optional description" maxlength="1000"></textarea>
+          <button type="submit">Add Task</button>
+        </form>
+      </section>
+
+      <section class="card">
+        {% if tasks %}
+          {% for task in tasks %}
+            <div class="task-row">
+              <div>
+                <div class="{{ 'done' if task.status == 'completed' else '' }}" style="font-weight:600;">
+                  {{ task.title }}
+                </div>
+                {% if task.description %}
+                  <div class="muted" style="margin-top:4px;">{{ task.description }}</div>
+                {% endif %}
+                <div class="muted" style="margin-top:6px;">
+                  {{ 'Completed' if task.status == 'completed' else 'Pending' }} · {{ task.created_at }}
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <form method="post" action="{{ url_for('toggle_task_form', task_id=task.id, status=status_filter) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="secondary">
+                    {{ 'Reopen' if task.status == 'completed' else 'Complete' }}
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('delete_task_form', task_id=task.id, status=status_filter) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="secondary">Delete</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted" style="margin:0;">No tasks found.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

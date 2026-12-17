@@ -1,0 +1,6 @@
+{
+  "name": "TaskLedger",
+  "description": "A clean Task Tracker web application with persistent SQLite storage for managing tasks, descriptions, completion status, and creation timestamps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
