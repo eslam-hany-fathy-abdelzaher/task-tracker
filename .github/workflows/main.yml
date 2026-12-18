@@ -23,4 +23,4 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           pip install flask python-dotenv pytest
       - name: Run tests
-        run: pytest -v
+        run: pytest --cov=app --cov-report=term-missing
