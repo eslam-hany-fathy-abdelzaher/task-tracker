@@ -65,6 +65,17 @@
         text-decoration: line-through;
         color: #64748b;
       }
+      nav a {
+        text-decoration: none;
+        color: #475569;
+        font-weight: 500;
+        padding: 4px 8px;
+        border-radius: 6px;
+      }
+      nav a.active {
+        background: #0f172a;
+        color: #ffffff;
+      }
     </style>
   </head>
   <body>
@@ -76,10 +87,10 @@
             {{ counts.total }} total · {{ counts.pending }} pending · {{ counts.completed }} completed
           </div>
         </div>
-        <nav style="display:flex;gap:12px;">
-          <a href="{{ url_for('index', status='all') }}">All</a>
-          <a href="{{ url_for('index', status='pending') }}">Pending</a>
-          <a href="{{ url_for('index', status='completed') }}">Completed</a>
+        <nav style="display:flex;gap:8px;">
+          <a href="{{ url_for('index', status='all') }}" class="{{ 'active' if status_filter == 'all' else '' }}">All</a>
+          <a href="{{ url_for('index', status='pending') }}" class="{{ 'active' if status_filter == 'pending' else '' }}">Pending</a>
+          <a href="{{ url_for('index', status='completed') }}" class="{{ 'active' if status_filter == 'completed' else '' }}">Completed</a>
         </nav>
       </header>
 
@@ -116,7 +127,7 @@
                 </form>
                 <form method="post" action="{{ url_for('delete_task_form', task_id=task.id, status=status_filter) }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-                  <button type="submit" class="secondary">Delete</button>
+                  <button type="submit" class="secondary" onclick="return confirm('Delete this task?');">Delete</button>
                 </form>
               </div>
             </div>
