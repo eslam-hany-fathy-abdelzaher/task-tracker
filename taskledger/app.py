@@ -29,6 +29,16 @@ def resolve_database_path(raw_path: str | None) -> Path:
     return resolved
 
 
+def resolve_port(raw_port: str | None) -> int:
+    try:
+        port = int((raw_port or "5000").strip())
+    except ValueError:
+        return 5000
+    if 1 <= port <= 65535:
+        return port
+    return 5000
+
+
 DATABASE_PATH = resolve_database_path(os.environ.get("DATABASE_PATH"))
 
 app = Flask(__name__)
@@ -36,6 +46,10 @@ app.config["SECRET_KEY"] = (
     os.environ.get("SECRET_KEY", "").strip() or secrets.token_hex(32)
 )
 app.config["DATABASE_PATH"] = str(DATABASE_PATH)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+if os.environ.get("SESSION_COOKIE_SECURE", "").strip().lower() in ("1", "true", "yes"):
+    app.config["SESSION_COOKIE_SECURE"] = True
 
 
 def get_db() -> sqlite3.Connection:
@@ -78,6 +92,18 @@ def init_db() -> None:
             """
         )
         conn.commit()
+
+
+@app.after_request
+def set_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:;",
+    )
+    return response
 
 
 def ensure_csrf_token() -> str:
@@ -255,4 +281,4 @@ def api_delete_task(task_id: int):
 init_db()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))
+    app.run(host="0.0.0.0", port=resolve_port(os.environ.get("PORT")))
