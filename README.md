@@ -2,22 +2,14 @@
 
 Full-stack task tracker: accounts, private per-user tasks, PostgreSQL storage, CI/CD to Render.
 
-**Live URL:** _add after the first deploy_
-
 ## Architecture (3-tier)
 ```mermaid
 flowchart LR
   B[Frontend: HTML + JavaScript] -- REST/JSON over HTTPS --> A[Backend: Flask API]
   A -- SQLAlchemy ORM --> D[(Database: PostgreSQL / SQLite locally)]
 ```
-A layered monolith was chosen over microservices: one small team, one domain, one deployable unit.
 
-## SDLC (Agile, short iterations)
-```mermaid
-flowchart LR
-  R[Requirements] --> D[Design] --> I[Implementation on feature branches]
-  I --> T[CI: lint, security scan, tests] --> P[Deploy to Render] --> M[Maintenance] --> R
-```
+A layered monolith was chosen over microservices: one small team, one domain, one deployable unit.
 
 ## API
 | Method | Path | Login |
@@ -33,9 +25,20 @@ Every POST, PATCH and DELETE needs the `X-CSRF-Token` header returned by `/api/s
 ```bash
 pip install -r requirements-dev.txt
 cp .env.example .env
+flask --app wsgi db upgrade
 flask --app wsgi run
 pytest --cov=app --cov-fail-under=80
 ```
+
+## Database migrations
+Schema changes are managed with Flask-Migrate (Alembic), not `db.create_all()` at application startup.
+
+- Create a revision: `flask --app wsgi db migrate -m "describe change"`
+- Review the generated file under `migrations/versions/`
+- Apply migrations: `flask --app wsgi db upgrade`
+- Inspect current revision: `flask --app wsgi db current`
+
+Use the direct, non-pooled Neon connection for migrations. Keep the pooled connection for normal application traffic where available.
 
 ## Security (OWASP)
 | Risk | Control |
@@ -49,11 +52,10 @@ pytest --cov=app --cov-fail-under=80
 | Misconfiguration | Production refuses to start without strong settings |
 | Vulnerable dependencies | pip-audit in CI |
 
-Known limits: rate limits are held in memory (single instance), and there are no schema migrations.
+Known limits: rate limits are held in memory (single instance); use shared storage before scaling to multiple instances.
 
 ## Deploy
-1. Create a free PostgreSQL database (for example on Neon) and copy its connection string.
-2. On Render: New > Blueprint > this repository. Enter `DATABASE_URL`.
-3. Copy the service's Deploy Hook into the GitHub Actions secret `RENDER_DEPLOY_HOOK_URL`.
-
-See [the refactoring log](docs/REFACTORING_LOG.md).
+1. Create a PostgreSQL database and set `DATABASE_URL` on Render.
+2. Set `APP_ENV=production` and a strong `SECRET_KEY`.
+3. Deploy from the repository. The Render start command runs Alembic migrations before Gunicorn.
+4. Keep production migrations reviewed and tested on a separate Neon branch first.

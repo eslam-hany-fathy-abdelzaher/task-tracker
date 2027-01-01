@@ -4,6 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
+    preDeployCommand: flask --app wsgi db upgrade
     startCommand: gunicorn wsgi:app
     healthCheckPath: /health
     autoDeploy: false

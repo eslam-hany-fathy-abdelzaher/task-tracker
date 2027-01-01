@@ -8,13 +8,16 @@ from dotenv import load_dotenv
 from flask import Flask, g, jsonify, render_template, request, session
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import CheckConstraint
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
 db = SQLAlchemy()
+migrate = Migrate()
 limiter = Limiter(get_remote_address, storage_uri="memory://")
 
 
@@ -27,16 +30,26 @@ class User(db.Model):
 
 class Task(db.Model):
     __tablename__ = "user_tasks"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'completed')", name="ck_user_tasks_status"),
+    )
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     title = db.Column(db.String(160), nullable=False)
     description = db.Column(db.String(1000), nullable=False, default="")
     status = db.Column(db.String(10), nullable=False, default="pending")
-    created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC))
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
     def to_dict(self):
-        return {"id": self.id, "title": self.title, "description": self.description,
-                "status": self.status, "created_at": self.created_at.isoformat()}
+        return {
+            "id": self.id,
+            "title": self.title,
+            "description": self.description,
+            "status": self.status,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
+        }
 
 
 def database_url(raw):
@@ -96,10 +109,9 @@ def create_app(config=None):
     if production:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
     db.init_app(app)
+    migrate.init_app(app, db)
     limiter.init_app(app)
     register_routes(app)
-    with app.app_context():
-        db.create_all()
     return app
 
 
