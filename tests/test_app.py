@@ -11,6 +11,8 @@ def app(tmp_path):
     app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": database_url(url),
                       "RATELIMIT_ENABLED": False})
     limiter.enabled = False
+    with app.app_context():
+        db.create_all()
     yield app
     with app.app_context():
         db.session.remove()
