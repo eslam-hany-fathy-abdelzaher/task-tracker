@@ -1,0 +1,5 @@
+body{font-family:system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 16px;background:#f8fafc;color:#0f172a}
+input,textarea{display:block;width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:8px}
+button{padding:8px 14px;border:0;border-radius:8px;background:#0f172a;color:#fff;cursor:pointer}
+ul{list-style:none;padding:0}li{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0}
+li.completed strong{text-decoration:line-through;color:#64748b}#message{color:#b91c1c}
