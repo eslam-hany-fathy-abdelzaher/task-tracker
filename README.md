@@ -1,6 +1,6 @@
 # TaskLedger
 
-Full-stack task tracker: accounts, private per-user tasks, PostgreSQL storage, CI/CD to Render.
+Full-stack task tracker: accounts, private per-user tasks, PostgreSQL storage, and GitHub-based deployment to Koyeb.
 
 ## Architecture (3-tier)
 ```mermaid
@@ -38,7 +38,7 @@ Schema changes are managed with Flask-Migrate (Alembic), not `db.create_all()` a
 - Apply migrations: `flask --app wsgi db upgrade`
 - Inspect current revision: `flask --app wsgi db current`
 
-Use the direct, non-pooled Neon connection for migrations. Keep the pooled connection for normal application traffic where available.
+Use the direct, non-pooled Neon connection string for the Koyeb service because the Procfile applies migrations before starting Gunicorn. Keep production migrations reviewed and tested on a separate Neon branch first.
 
 ## Security (OWASP)
 | Risk | Control |
@@ -54,8 +54,27 @@ Use the direct, non-pooled Neon connection for migrations. Keep the pooled conne
 
 Known limits: rate limits are held in memory (single instance); use shared storage before scaling to multiple instances.
 
-## Deploy
-1. Create a PostgreSQL database and set `DATABASE_URL` on Render.
-2. Set `APP_ENV=production` and a strong `SECRET_KEY`.
-3. Deploy from the repository. The Render start command runs Alembic migrations before Gunicorn.
-4. Keep production migrations reviewed and tested on a separate Neon branch first.
+## Deploy to Koyeb (free Web Service)
+
+1. In Koyeb, choose **Create Web Service** and select **GitHub**.
+2. Install/authorize the Koyeb GitHub App for this repository.
+3. Select repository `eslam-hany-fathy-abdelzaher/task-tracker` and branch `feature/capstone-hardening`.
+4. Choose **Buildpack** as the builder. The root-level `Procfile` provides the web start command.
+5. Select the **Free** instance in **Frankfurt (FRA)**.
+6. Configure the exposed port as `8000`, protocol `HTTP`, and set environment variable `PORT=8000`.
+7. Set these environment variables:
+   - `APP_ENV=production`
+   - `SECRET_KEY`: a randomly generated secret with at least 32 characters.
+   - `DATABASE_URL`: the direct (non-pooled) PostgreSQL connection string for the Neon development branch.
+8. Set the health check path to `/health`, then deploy.
+
+The Procfile runs `flask --app wsgi db upgrade` before starting Gunicorn. Do not put secrets in GitHub or commit a real `.env` file.
+
+The Koyeb Free Instance has 512MB RAM, 0.1 vCPU, 2GB SSD, and scales to zero after one hour without traffic. The first request after inactivity may take longer while the service starts. It is intended for preview and hobby use, not production-critical workloads.
+
+## Validation after deployment
+
+- Open `https://<your-service>.koyeb.app/health` and expect `{"status":"ok"}`.
+- Register a test account and create, update, list, and delete a task.
+- Confirm the test rows appear in the Neon development branch.
+- Do not point the service at the production Neon branch until the full test passes.
